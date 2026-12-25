@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
 
@@ -18,10 +19,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - uses: android-actions/setup-android@v3
-
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -37,3 +34,4 @@ jobs:
         with:
           name: JCB_PHOTO_SELECTOR_ANDROID_V1_0
           path: source/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
