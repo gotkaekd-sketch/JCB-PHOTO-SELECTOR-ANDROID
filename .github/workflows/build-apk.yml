@@ -1,9 +1,10 @@
 name: Build JCB APK
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - 'JCB_PHOTO_SELECTOR_ANDROID_V*_TEST.zip'
 
 permissions:
   contents: read
@@ -11,7 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-
     steps:
       - uses: actions/checkout@v4
 
@@ -24,14 +24,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract source
-        run: unzip -q JCB_PHOTO_SELECTOR_ANDROID_V1_0_TEST.zip -d source
+      - name: Extract newest ZIP
+        id: source
+        shell: bash
+        run: |
+          archive=$(find . -maxdepth 1 -type f -name 'JCB_PHOTO_SELECTOR_ANDROID_V*_TEST.zip' -printf '%f\n' | sort -V | tail -n 1)
+          test -n "$archive"
+          name="${archive%_TEST.zip}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          unzip -q "$archive" -d source
 
       - name: Build APK
         run: gradle -p source --no-daemon :app:assembleDebug
 
+      - name: Name APK
+        run: cp source/app/build/outputs/apk/debug/app-debug.apk "${{ steps.source.outputs.name }}.apk"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: JCB_PHOTO_SELECTOR_ANDROID_V1_0
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.source.outputs.name }}_APK
+          path: ${{ steps.source.outputs.name }}.apk
           if-no-files-found: error
